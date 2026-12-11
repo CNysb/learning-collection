@@ -1,0 +1,22 @@
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "agent-lab"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.166.0", "httpx>=0.29.0", "uvicorn>=0.56.0"]
+
+[tool.uv.build-backend]
+# 包目录 agent_lab/ 在项目根目录，而不是默认的 src/
+module-root = ""
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

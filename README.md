@@ -1,8 +1,8 @@
 # Agent 开发 + 系统功底 · 20 周学习路线
 
-> 创建：2026-12-09 ｜ 更新：2026-12-09（按工作日 20:00–22:00 + 周末档期重排）
-> 周期：20 周（含 1 周机动缓冲）｜ 投入：约 18–19 小时/周
-> 主线：Agent 工程化 ｜ 副线：操作系统、网络通信
+> 创建：2026-12-09 ｜ 更新：2026-12-10（增加领域层 + GX 工作线）
+> 周期：20 周（含 1 周机动缓冲）｜ 投入：约 19–20 小时/周
+> 主线：Agent 工程化 ｜ 副线：操作系统、网络通信 ｜ 领域层：数据结构、磁盘、并发控制、共识 ｜ 工作线：GX 源码与设计模式
 >
 > 一句话目标：**20 周后，能独立设计、评估、上线一个 Agent 服务，并能用系统知识解释它为什么快 / 慢 / 挂。**
 
@@ -20,7 +20,7 @@
 ### 今晚就能开始（周三，45 分钟）
 
 1. `mkdir -p ~/Learning/AgentDev/code && cd ~/Learning/AgentDev/code`
-2. `uv init agent-lab && cd agent-lab && uv add fastapi uvicorn pytest httpx ruff`
+2. `uv init --python 3.12 agent-lab && cd agent-lab && uv add fastapi uvicorn pytest httpx`
 3. 写一个 `/health` 接口，`uv run uvicorn main:app --reload` 跑通，`curl localhost:8000/health` 返回 `{"ok": true}`
 4. 在文末【进度日志】记第一行，然后收工。
 
@@ -42,39 +42,44 @@
 
 | 阶段 | 周 | 主线（Agent） | OS 副线 | 网络副线 | 验收物 |
 |---|---|---|---|---|---|
-| P0 地基 | 1–2 | RAG demo 重构成 FastAPI + SSE + pytest | 进程 / 线程 / 协程、GIL、strace | HTTP 报文、curl -v、socket 手写 HTTP server | 可测试的流式服务 |
-| P1 内核 | 3–5 | 无框架手写 mini agent runtime | fd / pipe / 信号 / 子进程、杀进程树 | SSE 细节、断线重连 | 能跑 3 个真实工具的 CLI agent |
-| P2 工具与协议 | 6–8 | MCP server / client、权限、沙箱、JSON-RPC | namespace / cgroup / seccomp | TCP 握手 / 粘包、TLS、代理 | 2 个 MCP server + 带审批的 host |
-| P3 记忆与检索 | 9–11 | 混合检索 + rerank + 检索评估 | 虚拟内存 / 页表 / mmap / fsync | DNS、TLS 1.3、HTTP/2、QUIC | 招投标 RAG 升级 + eval 报告 |
-| P4 编排 | 12–14 | LangGraph 状态机、checkpoint、HITL、子 agent | 调度 / 锁 / 条件变量 | gRPC、消息队列、背压、幂等 | 多 Agent 工作流（含审批） |
-| P5 评估与上线 | 15–17 | eval harness、trace、成本 / 延迟、安全 | 容器排障 top / iostat / ss / lsof | tcpdump / Wireshark、代理排障 | 端到端服务 + 评估报告 |
+| P0 地基 | 1–2 | RAG demo 重构成 FastAPI + SSE + pytest | 实验 1–2：进程 / 线程、文件描述符 | HTTP 报文、curl -v、socket 手写 HTTP server | 可测试的流式服务 |
+| P1 内核 | 3–5 | 无框架手写 mini agent runtime | 实验 3–4：系统调用、虚拟内存；杀进程树 | SSE 细节、断线重连 | 能跑 3 个真实工具的 CLI agent |
+| P2 工具与协议 | 6–8 | MCP server / client、权限、沙箱、JSON-RPC | namespace / cgroup / seccomp（Docker 内） | TCP 握手 / 粘包、TLS、代理 | 2 个 MCP server + 带审批的 host |
+| P3 记忆与检索 | 9–11 | 混合检索 + rerank + 检索评估 | 内存 API、fsync、mmap | DNS、TLS 1.3、HTTP/2、QUIC | 招投标 RAG 升级 + eval 报告 |
+| P4 编排 | 12–14 | LangGraph 状态机、checkpoint、HITL、子 agent | 并发：线程 / 锁 / 条件变量 | gRPC、消息队列、背压、幂等 | 多 Agent 工作流（含审批） |
+| P5 评估与上线 | 15–17 | eval harness、trace、成本 / 延迟、安全 | 容器排障：lsof / sample / top | tcpdump / Wireshark、代理排障 | 端到端服务 + 评估报告 |
 | P6 收尾 | 18–19 | 开源 / 深度文章 / 复盘 | 查漏补缺 | 查漏补缺 | 一篇公开复盘 |
 | 缓冲 | 20 | 补进度 / 补验收 | — | — | 只用来还债，不用来开新坑 |
 
+> 领域层（数据结构、磁盘、并发控制、分布式共识）不占阶段主线，每周日 1 小时，见 4.6。
+
 ---
 
-## 3. 每周档期（约 19h，可容忍丢 1 个块）
+## 3. 每周档期（约 20h，可容忍丢 1 个块）
 
 | 时段 | 内容 | 时长 |
 |---|---|---|
 | 周一 20:00–22:00 | 主线：实现新功能 | 2h |
 | 周二 20:00–22:00 | 主线：测试 / 重构 / 联调 | 2h |
-| 周三 20:00–22:00 | OS：30 min 读 + 90 min 实验 | 2h |
+| 周三 20:00–22:00 | OS：15 min 概念 + 105 min 动手实验 | 2h |
 | 周四 20:00–22:00 | 主线：集成、踩坑修复 | 2h |
 | 周五 20:00–22:00 | 网络：30 min 读 + 90 min 抓包 / demo | 2h |
 | 周六 09:30–12:30 | 深工作 A：本周最难的一件事（调试 / lab） | 3h |
 | 周六 15:00–17:00 | 实验：OS lab 或网络实验，补本周欠账 | 2h |
 | 周日 09:30–12:30 | 整合 + 文档 + eval | 3h |
+| 周日 14:00–15:00 | 领域层：数据结构 / 磁盘 / 并发 / 共识（见 4.6） | 1h |
 | 周日 20:00–21:00 | 周复盘 + 日志 + 下周计划 | 1h |
 
-合计约 19h。周末若被生活占掉一天，用缓冲周补，不删任务。
+合计约 20h。周末若被生活占掉一天，用缓冲周补，不删任务。
+
+> **平台提醒**：你在 macOS。`strace`、`unshare`、`systemd-run`、`ss`、`/proc`、`nsenter` 都是 Linux 命令；本机用 `sample`、`lsof`、`vmmap`、`fs_usage` 代替，Linux 专属实验统一在 Docker 里做（`docker run --rm -it ubuntu:24.04 bash`）。
 
 ### 周末怎么用
 
 - **上午做最难的**：调试、OS lab、要连续思考的设计题；下午做整合、写作、文档。
 - **周末不补工作日的"没做完"**：那属于欠账，记账到缓冲周；周末只做深工作块。
 - **周六下午二选一**：OS 或网络，按本周哪个更欠账来定。
-- **周日 12:30 之后不写代码**：只做复盘和计划，给下周留精力。
+- **周日 12:30 之后不写代码**：只做复盘、领域阅读和下周计划。
 
 ### 每晚 2 小时的纪律
 
@@ -88,13 +93,29 @@
 
 ### P0 地基（W1–2）
 
-- [ ] 建 `code/agent-lab`，uv + pytest + ruff 跑通
-- [ ] 把 `~/Projects/gx_learning` 或 RAG demo 拆成 FastAPI：`/ask`（JSON）+ `/stream`（SSE）
-- [ ] `curl -N` 验证逐 token 输出
+- [x] 建 `code/agent-lab`，uv + pytest + ruff 跑通
+- [x] 把 `~/Projects/gx_learning` 或 RAG demo 拆成 FastAPI：`/ask`（JSON）+ `/stream`（SSE）
+- [x] `curl -N` 验证逐 token 输出
 - [ ] 3 个 pytest：正常问答、超时、非法输入
-- [ ] OS：`strace -f -e trace=network` 跟一次请求，记下用到的 syscall
+- [ ] OS：完成「4.5」实验 1（进程 / 线程）和实验 2（文件描述符），各写 3 行结论
 - [ ] 网络：用 socket 手写返回 "hello" 的 HTTP server，curl 访问
-- [ ] 笔记：《一次 SSE 请求从应用到内核》（500 字）
+- [ ] 笔记：《一次 HTTP 请求用到了哪些系统调用》（300 字，实验 3 之后写）
+
+#### P0 补强：四个库（W1–4，与 P1 并行）
+
+> P0 的 SSE 服务是骨架，这部分是让它“能用”的肌肉。每天 30 分钟，插在主线时段的前半段。
+
+| 周 | 主题 | 每日 30 分钟 | 验收 |
+|---|---|---|---|
+| W1 | pydantic | Day1 `BaseModel` + `Field`；Day2 `field_validator`；Day3 `model_dump` / `model_validate` / `response_model`；Day4 `pydantic-settings`；Day5 5 条校验测试 | `/ask` 有请求/响应模型，空白输入 422 |
+| W2 | async 基础 | `gather`、`wait_for` / `asyncio.timeout`、取消、`to_thread` | `/stream` 有 10s 首 token 超时 |
+| W3 | async 实战 | 心跳、断连清理、并发调工具 | 客户端断开后资源释放 |
+| W4 | Protocol | 定义 `LLMClient`，写 `FakeLLM` | 测试用 `FakeLLM`，不 mock HTTP |
+
+- [ ] W1 pydantic：`/ask` 请求/响应模型 + `min_length` + 空白校验
+- [ ] W2 async：`asyncio.wait_for` 首 token 超时（504 在流开始前返回）
+- [ ] W3 async：心跳 + `request.is_disconnected()` + `finally: aclose()`
+- [ ] W4 Protocol：`LLMClient` 协议 + `FakeLLM` 测试替身
 
 ### P1 内核（W3–5）
 
@@ -102,7 +123,7 @@
 - [ ] Agent loop：LLM → tool_call → 执行 → 回填 → 直到 final 或步数上限
 - [ ] 流式输出 + Ctrl-C 可中断 + 预算（token / 时间）
 - [ ] 2 个工具：读文件（白名单）、执行 shell（超时 + 杀进程树）
-- [ ] OS：`kill -TERM` 后确认进程树清理干净（`ps` / `pstree`）
+- [ ] OS：实验 3（Docker + strace）、实验 4（vmmap / RSS）；`kill -TERM` 后确认进程树清理干净
 - [ ] 网络：SSE 断线重连（`Last-Event-ID`）
 - [ ] 对比：同任务用 LangGraph 重写，写《框架替我做了什么》
 
@@ -112,7 +133,7 @@
 - [ ] MCP server：filesystem（只读白名单）+ sqlite（只读）
 - [ ] MCP host：连两个 server，合并工具列表，权限确认
 - [ ] 沙箱：subprocess + rlimit + 容器跑一次
-- [ ] OS：`unshare`、`systemd-run --scope -p MemoryMax=...` 实验
+- [ ] OS：在 Docker 里做 `unshare`、cgroup 内存限制实验
 - [ ] 网络：`tcpdump -i lo port 8080 -A` 抓 JSON-RPC，解释粘包
 - [ ] 输出：MCP 工具带 +《stdio 与 HTTP transport 的取舍》
 
@@ -142,7 +163,7 @@
 - [ ] trace：OpenTelemetry 或 Langfuse，能看到每次工具调用
 - [ ] 安全：prompt injection 用例、工具投毒、最小权限
 - [ ] 部署：Dockerfile + compose、健康检查、限流
-- [ ] 排障手册：`ss -tlnp`、`lsof -i`、`tcpdump`、`top`、`iostat`
+- [ ] 排障手册：`lsof -i`、`sample`、`tcpdump`、`top`
 - [ ] 输出：可上线服务 + 一页运维手册
 
 ### P6 收尾（W18–19）
@@ -150,6 +171,55 @@
 - [ ] 选一个：给 MCP / GX / LangGraph 提 PR，或写深度文章
 - [ ] 复盘：做成了什么、没做成什么、下一步
 - [ ] 更新简历项目描述（STAR）
+- [ ] 20 周结束后：按第 13 节开始 Go（4 周）/ Rust（6 周）
+
+---
+
+## 4.5 OS 零基础入门（前 4 次 OS 时段）
+
+没上过 OS 课没关系。这一节只要求你建立 4 个直觉，不要求读完教材。
+
+| 实验 | 主题 | 动手 | 要能回答的问题 |
+|---|---|---|---|
+| 1 | 进程与线程 | `ps -M <pid>`、`sample`、Python `threading` vs `multiprocessing` 做同一个 CPU 活 | 为什么 uvicorn 有 2 个线程？线程共享什么、不共享什么？GIL 让什么变慢？ |
+| 2 | 文件描述符 | `lsof -p <pid>`、`2>&1`、`python -c "import os; print(os.pipe())"` | socket 在 fd 表里长什么样？为什么忘了 close 会泄漏？管道和文件是同一类东西吗？ |
+| 3 | 系统调用 | Docker 里 `strace -f -e trace=openat,read,write python3 -c "open('/etc/hostname').read()"` | 用户态到内核态的边界在哪？一次 read 背后发生了什么？ |
+| 4 | 虚拟内存 | `ps -o rss,vsz -p <pid>`、`vmmap <pid>`、Python 里分配 1GB 后看 RSS | 为什么 RSS 不等于申请量？栈、堆、代码段各在哪？ |
+
+每个实验 1.5–2 小时，正好用周三 + 周六下午。**做完实验再回去读对应章节**，一次 5–10 页，带着问题读。
+
+**读的顺序**（只读这些，不要全书通读）：
+
+1. 实验 1 后：OSTEP 第 4–6 章（进程、进程 API、受限直接执行）
+2. 实验 4 后：OSTEP 第 13–16、18 章（地址空间、内存 API、地址转换、分段、分页）
+3. P4 并发出 bug 时：OSTEP 第 26–30 章（线程、锁、条件变量）
+
+**明确不做的**：CSAPP 第 8–12 章、xv6 / MIT 6.1810、内核源码。这些是「以后想深入再看」，不进 20 周主线。
+
+---
+
+## 4.6 领域层补充（每周日 14:00–15:00，约 20 小时）
+
+目标不是精通，是**能用「迁移四问」读懂 InnoDB / Kafka / Redis / Raft 的文档和调优参数**。
+
+| 周 | 主题 | 要搞懂什么 | 绑定的工具 |
+|---|---|---|---|
+| W1–4 | 数据结构 | B+ 树 vs LSM：读放大 / 写放大；哈希表扩容；堆；布隆过滤器；跳表 | InnoDB 索引、Kafka 日志、Redis zset |
+| W5–8 | 磁盘与存储 | 扇区 / 块 / 页、SSD vs HDD、IOPS、顺序 vs 随机、页缓存、WAL、fsync | InnoDB doublewrite、Kafka 顺序写 |
+| W9–13 | 并发控制 | 锁、2PL、MVCC、隔离级别、幻读、OCC、死锁检测 | InnoDB MVCC、Postgres 隔离级别 |
+| W14–18 | 分布式共识 | 复制、quorum、Raft 选举与日志复制、CAP、线性一致性 | etcd、Kafka ISR、Redis 主从 |
+| W19–20 | 综合 | 给 4 个工具各写一张「底层映射卡」 | 自选 |
+
+每周 1 小时：40 分钟读 + 20 分钟写映射卡（四问五行）。**不写代码、不做实验**，避免挤占主线。
+
+**四问模板**：
+
+1. 它跑在哪一层？
+2. 状态放在哪：内存 / 页缓存 / 磁盘 / 远端？
+3. 一次操作的成本由什么决定？
+4. 一致性 / 持久化边界在哪？
+
+**读的顺序**：先读 DDIA 对应章节建立全局，再读工具文档里的调优页，最后写卡。读不懂的地方记下来，等 OS / 网络主线走到时再回来补。
 
 ---
 
@@ -164,17 +234,26 @@
 
 ## 6. OS 清单
 
-- [ ] OSTEP：进程与调度
-- [ ] OSTEP：地址空间 / 页表 / TLB
-- [ ] OSTEP：并发（线程 / 锁 / 条件变量）
-- [ ] OSTEP：文件系统与 IO
-- [ ] CSAPP：第 8 章 异常控制流
-- [ ] CSAPP：第 9 章 虚拟内存
-- [ ] CSAPP：第 10 章 系统级 IO
-- [ ] CSAPP：第 11 章 网络编程
-- [ ] CSAPP：第 12 章 并发
-- [ ] 选做：MIT 6.1810 两个 lab（syscall / traps）
-- [ ] 实战：读 `/proc/<pid>/{status,fd,maps}`、`nsenter` 进容器、写一个资源受限的执行器
+**入门必做（P0–P1）**
+
+- [ ] 实验 1：进程与线程（见 4.5）
+- [ ] 实验 2：文件描述符（见 4.5）
+- [ ] 实验 3：系统调用（Docker + strace）
+- [ ] 实验 4：虚拟内存（vmmap / RSS）
+- [ ] OSTEP 第 4–6 章
+
+**进阶（P2–P4，按需）**
+
+- [ ] OSTEP 第 13–16、18 章（地址空间 / 分页）
+- [ ] OSTEP 第 26–30 章（并发 / 锁 / 条件变量）
+- [ ] namespace / cgroup：`docker inspect` + `unshare`（Docker 内）
+- [ ] 写一个资源受限的工具执行器（rlimit + 超时 + 杀进程树）
+
+**选做 / 以后（不进 20 周主线）**
+
+- [ ] CSAPP 第 8–12 章（当字典查，不线性读）
+- [ ] MIT 6.1810 的 lab（syscall / traps）
+- [ ] 读一遍 Linux `epoll` 或 macOS `kqueue` 的 man page
 
 ---
 
@@ -195,7 +274,7 @@
 
 - 能说清 SSE vs WebSocket 的取舍，并各写一个可断线重连的 demo
 - 能用 eval set 证明「改动前 → 改动后」的提升
-- 能在 5 分钟内定位「agent 卡住」（strace / ss / 抓包三选一）
+- 能在 5 分钟内定位「agent 卡住」（sample / lsof / 抓包三选一）
 - 工具失败能降级、可重试、可审计
 - 能画出你的 agent 服务从请求 → 模型 → 工具的完整时序图
 
@@ -205,10 +284,17 @@
 
 **OS / 系统**
 
-- OSTEP（ostep.org，有中译《操作系统导论》）
-- CSAPP《深入理解计算机系统》
-- MIT 6.1810（xv6）
-- 《小林 coding · 图解系统》（面试向速查）
+- OSTEP（ostep.org，有中译《操作系统导论》）—— 只读 4.5 指定的章节
+- 《小林 coding · 图解系统》（先建立名词，再动手）
+- B 站：哈工大李治军《操作系统》选看进程 / 内存 / 文件三块（不要全看）
+- CSAPP —— 当字典，20 周内不线性读
+
+**领域层**
+
+- DDIA《数据密集型应用系统设计》：第 3 章（存储引擎）、5（复制）、7（事务）、9（一致性与共识）
+- 《数据库系统概念》：并发控制章节（2PL / MVCC / 隔离级别）
+- Raft 论文 + 可视化（raft.github.io）
+- CMU 15-445 选看：B+ 树、LSM、并发控制（不要全看）
 
 **网络**
 
@@ -237,7 +323,7 @@
 
 ## 10. 避坑
 
-- 不要从头读 OS 教材；按任务查章节。
+- 不要从头读 OS 教材，也不要在 P0 碰 CSAPP / xv6；先做 4.5 的四个实验，再带着问题查章节。
 - 不要一上来学 K8s；先能手写沙箱。
 - 不要堆框架；LangGraph / LlamaIndex / AutoGen 选一个吃透。
 - 不要只做 demo；每个项目要有 eval、README、失败案例。
@@ -258,10 +344,98 @@
 
 | 日期 | 阶段 | 今天做了什么 | 卡点 / 收获 | 明天第一步 |
 |---|---|---|---|---|
-| 2026-12-09 | P0 | Day 1：建 agent-lab，跑通 /health | 环境顺利 | 写 /stream SSE 雏形 |
+| 2026-12-09 | P0 | 建 agent-lab（uv + 3.12 + 包结构），/health 通过 pytest；启动 uvicorn 后用 lsof / ps / sample 观察，sample.txt 显示主线程 822/826 样本在 kevent、线程池在 cvwait | 卡点：`[dependencies-groups]` 拼写应为 `[dependency-groups]`（否则 `uv sync --group dev` 报错）；httpx2 是 starlette TestClient 的官方要求，保留并应放进 dev 组；收获：能读懂 sample 调用树 | 写 /stream SSE 雏形 |
+| 2026-12-10 | P0 | /ask + /stream SSE 雏形；修掉 data 尾随空格（实测拼接为 "This is a streamed response."）；curl -N 实测 0 / 0.19 / 0.40 / 0.60 / 0.80s 逐帧到达；ruff 修了 import 排序；补 2 条 422 测试，5 passed | 收获：SSE 帧格式、chunked 传输、async 生成器不占线程；测试要断言最终结果而不是中间形态 | 接 Ollama 真流式 |
 
 ### 每周复盘（复制到日志上方）
 
 1. 本周产出是什么？能演示吗？
 2. 最大的卡点是什么？根因是知识、工具还是时间？
 3. 下周只改一件事，改什么？
+
+---
+
+## 13. 20 周之后：语言扩展（选做）
+
+前提：20 周主线结束，Agent 服务能上线，OS / 网络四问能自答。此时学新语言成本最低——语法和生态是新的，底层模型你已经有了。
+
+### Go（4 周，6–8h/周）
+
+| 周 | 内容 | 产出 |
+|---|---|---|
+| 1 | 语法、`go mod`、`net/http` | 一个 JSON API |
+| 2 | goroutine、channel、context、`select` | 并发抓取 + 限流的 demo |
+| 3 | 用 Go 重写一个 MCP server（stdio 或 HTTP） | 可跑的 server |
+| 4 | 读 etcd 或 NATS 的一个模块 | 一篇源码笔记 |
+
+**为什么先 Go**：语法少、正反馈快；GMP 调度器能把“线程 / 协程 / 事件循环”的区别钉死。
+
+### Rust（6 周，6–8h/周）
+
+| 周 | 内容 | 产出 |
+|---|---|---|
+| 1–2 | 所有权、借用、生命周期、错误处理 | rustlings 前 60 题 |
+| 3 | trait、泛型、迭代器 | 一个小型库 |
+| 4 | `tokio` 异步 + `axum` / `reqwest` | 一个 SSE 客户端或服务 |
+| 5 | CLI：token 统计 / 日志解析 | 可发布的小工具 |
+| 6 | 读 `ripgrep` 或 `tokio` 的一个模块 | 一篇源码笔记 |
+
+**为什么后 Rust**：所有权是硬门槛，等系统直觉更稳再上；学完你会真正理解“内存安全”在解决什么问题。
+
+### 验收
+
+- 两门语言各交一个能跑的项目 + 一篇源码笔记；
+- 用四问写出它们的运行时映射：goroutine 在哪一层、Rust async 的状态机在哪、谁管理内存。
+
+不追“学完”，只追“能用四问解释”。
+
+---
+
+## 14. 工作线：GX 源码与设计模式（4 周，约 12h）
+
+> 借上班读 GX 源码的机会，把设计模式学成「能识别、能判断、能复现」，而不是背 23 个名字。
+> 方法：**问题 → 模式 → GX 实现 → 30 行复现 → 判断是否过度设计**。
+
+### 模式地图
+
+| 模式 | GX 里的位置 | 看什么 |
+|---|---|---|
+| Facade / Service Locator | `data_context/data_context/abstract_data_context.py` | `context.suites` / `context.data_sources` 如何委托给 store 和 factory |
+| Template Method | `expectations/expectation.py:609` 的 `_validate` | 基类定流程，子类只填校验 |
+| Strategy + Generics | `execution_engine/execution_engine.py:125` + Pandas / SQL / Spark 实现 | 同一接口，不同后端 |
+| Registry + Metaclass | `metrics/metric.py:50`、`expectation.py:356`、`actions.py:176` | 类定义即注册 |
+| Factory | `core/factory/factory.py:7` + 三个子类 | 泛型工厂 `Factory[T]` |
+| Command | `checkpoint/actions.py` | 动作对象化，可配置、可插拔 |
+| Builder / Fluent | `datasource/fluent/sources.py:214` 的 `_register_crud_method` | 动态生成 `add_*` 方法 |
+| Adapter / Shim | `compatibility/*.py` | 可选依赖隔离 |
+| Composite | `core/expectation_suite.py` | suite 聚合一组 expectation |
+| Protocol | `datasource/fluent/interfaces.py:118` | 结构化类型，不强制继承 |
+
+### 四周安排
+
+| 周 | 读 | 模式 | 产出 |
+|---|---|---|---|
+| W1 | `abstract_data_context.py` 公共方法 + `context.suites.add()` 调用链 | Facade / Template Method / Composite | 对象关系图（Context → Datasource → Asset → BatchDefinition → Suite → ValidationDefinition → Checkpoint → Actions）+ 回答“Context 为什么要抽象” |
+| W2 | `execution_engine/execution_engine.py` + 一个 Pandas 实现 | Strategy / Generic / Adapter | 60 行迷你 `Engine` + 两个实现 + 按名选实现的工厂 |
+| W3 | `metrics/metric.py`、`MetaExpectation`、`ValidationActionRegistry` | Registry / Metaclass / 插件化 | 装饰器版和元类版注册表各一个，说出取舍 |
+| W4 | `expectation._validate` 家族、`actions.py`、`fluent/sources.py` | Template Method / Command / Builder | agent-lab 的 tool 注册改成 Registry + Strategy + Protocol，写一页《该抄 / 不该抄》 |
+
+### 读码技巧
+
+- **从公共 API 进**：`context.suites.add()`、`add_pandas()`，顺调用链往下，不按目录字母顺序读。
+- **只读三样**：`__init__`、公共方法签名、一个具体实现；3000 行文件里的私有辅助先跳过。
+- **用 `rg` 定位**：`rg -n "class Meta|def _register|@abstractmethod"`。
+- **跳过**：`great_expectations/compatibility/` 和 1.x 兼容层（除非专门研究适配器）。
+
+### 时间
+
+- 工作日午休 20 分钟：读一个类或一条调用链（上班本来就在看）。
+- 周日 15:00–16:00：写迷你复现 + 一张模式卡（接在 14:00 领域层后面）。
+- 合计约 12h，不占 20 周主线。
+
+### 验收
+
+- 不看笔记画出 Context → … → Actions 的对象图；
+- 各用装饰器和元类写一个注册表，并说清什么时候选哪个；
+- 指出 GX 里 3 处“模式用得合理”和 1 处“过度设计”；
+- agent-lab 的 tool 注册用上 Registry + Strategy + Protocol。
