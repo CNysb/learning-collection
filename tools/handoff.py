@@ -183,7 +183,7 @@ def render(records: list[dict], session_dir: Path, turns: int) -> str:
         "- [ ] 未决问题",
         "- [ ] 关键决策 / 坑",
         "",
-        "> 新会话开场白：先读这份文件和 `docs/README.md`，再继续。",
+        "> 新会话开场白：先读这份文件和 `docs/LEARNINGPLAN.md`，再继续。",
         "",
     ]
     return "\n".join(lines)
