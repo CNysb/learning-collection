@@ -98,24 +98,26 @@
 - [x] `curl -N` 验证逐 token 输出
 - [ ] 3 个 pytest：正常问答、超时、非法输入
 - [ ] OS：完成「4.5」实验 1（进程 / 线程）和实验 2（文件描述符），各写 3 行结论
-- [ ] 网络：用 socket 手写返回 "hello" 的 HTTP server，curl 访问
+- [x] 网络：用 socket 手写返回 "hello" 的 HTTP server，curl 访问
+- [x] 修复分片请求重复响应（把 send 移出 recv 循环）
 - [ ] 笔记：《一次 HTTP 请求用到了哪些系统调用》（300 字，实验 3 之后写）
 
-#### P0 补强：四个库（W1–4，与 P1 并行）
+#### P0 补强：四个库（W2–5，顺延一周）
 
 > P0 的 SSE 服务是骨架，这部分是让它“能用”的肌肉。每天 30 分钟，插在主线时段的前半段。
+> 12-13 周末访友，整体顺延一周，不压缩。
 
 | 周 | 主题 | 每日 30 分钟 | 验收 |
 |---|---|---|---|
-| W1 | pydantic | Day1 `BaseModel` + `Field`；Day2 `field_validator`；Day3 `model_dump` / `model_validate` / `response_model`；Day4 `pydantic-settings`；Day5 5 条校验测试 | `/ask` 有请求/响应模型，空白输入 422 |
-| W2 | async 基础 | `gather`、`wait_for` / `asyncio.timeout`、取消、`to_thread` | `/stream` 有 10s 首 token 超时 |
-| W3 | async 实战 | 心跳、断连清理、并发调工具 | 客户端断开后资源释放 |
-| W4 | Protocol | 定义 `LLMClient`，写 `FakeLLM` | 测试用 `FakeLLM`，不 mock HTTP |
+| W2 | pydantic | Day1 `BaseModel` + `Field`；Day2 `field_validator`；Day3 `model_dump` / `model_validate` / `response_model`；Day4 `pydantic-settings`；Day5 5 条校验测试 | `/ask` 有请求/响应模型，空白输入 422 |
+| W3 | async 基础 | `gather`、`wait_for` / `asyncio.timeout`、取消、`to_thread` | `/stream` 有 10s 首 token 超时 |
+| W4 | async 实战 | 心跳、断连清理、并发调工具 | 客户端断开后资源释放 |
+| W5 | Protocol | 定义 `LLMClient`，写 `FakeLLM` | 测试用 `FakeLLM`，不 mock HTTP |
 
-- [ ] W1 pydantic：`/ask` 请求/响应模型 + `min_length` + 空白校验
-- [ ] W2 async：`asyncio.wait_for` 首 token 超时（504 在流开始前返回）
-- [ ] W3 async：心跳 + `request.is_disconnected()` + `finally: aclose()`
-- [ ] W4 Protocol：`LLMClient` 协议 + `FakeLLM` 测试替身
+- [ ] W2 pydantic：`/ask` 请求/响应模型 + `min_length` + 空白校验
+- [ ] W3 async：`asyncio.wait_for` 首 token 超时（504 在流开始前返回）
+- [ ] W4 async：心跳 + `request.is_disconnected()` + `finally: aclose()`
+- [ ] W5 Protocol：`LLMClient` 协议 + `FakeLLM` 测试替身
 
 ### P1 内核（W3–5）
 
@@ -346,6 +348,8 @@
 |---|---|---|---|---|
 | 2026-12-09 | P0 | 建 agent-lab（uv + 3.12 + 包结构），/health 通过 pytest；启动 uvicorn 后用 lsof / ps / sample 观察，sample.txt 显示主线程 822/826 样本在 kevent、线程池在 cvwait | 卡点：`[dependencies-groups]` 拼写应为 `[dependency-groups]`（否则 `uv sync --group dev` 报错）；httpx2 是 starlette TestClient 的官方要求，保留并应放进 dev 组；收获：能读懂 sample 调用树 | 写 /stream SSE 雏形 |
 | 2026-12-10 | P0 | /ask + /stream SSE 雏形；修掉 data 尾随空格（实测拼接为 "This is a streamed response."）；curl -N 实测 0 / 0.19 / 0.40 / 0.60 / 0.80s 逐帧到达；ruff 修了 import 排序；补 2 条 422 测试，5 passed | 收获：SSE 帧格式、chunked 传输、async 生成器不占线程；测试要断言最终结果而不是中间形态 | 接 Ollama 真流式 |
+| 2026-12-11 | P0 | 用 socket 手写 HTTP server（curl 200 / Content-Length 13）；分片请求实测收到 2 个 200，定位到 send 在 recv 循环内；sample 显示空闲时 861/861 在 `__accept`，第二个连接会被阻塞 | 收获：HTTP 报文与边界、阻塞 accept vs 事件循环；补学了 HTTP/1.1→2→3 演进、TLS、RTT；send 位置已修，分片请求复测 1 个响应；待办：改 `__init__` 入口 | pydantic W2 Day1 |
+| 2026-12-13 | 复盘 | 周末访友，未完成项顺延到 W2：pydantic、OS 实验 1–2 笔记、超时测试、12-12 日志 | 决策：整体顺延一周，不压缩；本周完成网络线（socket server + selector echo） | 周一 pydantic Day1 |
 
 ### 每周复盘（复制到日志上方）
 
