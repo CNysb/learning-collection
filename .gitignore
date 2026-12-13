@@ -1,0 +1,14 @@
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# local runtime state
+handoff/.contextguard-state.json
+handoff/context-alert.log
