@@ -1,29 +1,16 @@
 import asyncio
 import json
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, field_validator
 
 from agent_lab.model_integrate import complete, stream_complete
+from agent_lab.models.request_model import AskRequest
+from agent_lab.models.response_model import AskResponse
 
 FIRST_TOKEN_TIMEOUT = 10.0
 
 app = FastAPI()
-
-
-class AskRequest(BaseModel):
-    question: str = Field(
-        min_length=1, max_length=200, description="The question to ask the model."
-    )
-
-    @field_validator("question")
-    @classmethod
-    def strip_question(cls, v: str) -> str:
-        v = v.strip()
-        if not v:
-            raise ValueError("question cannot be empty or whitespace")
-        return v
 
 
 @app.get("/health")
@@ -31,18 +18,18 @@ def health():
     return {"OK": True}
 
 
-@app.post("/ask")
-async def ask(req: AskRequest) -> dict:
+@app.post("/ask", response_model=AskResponse)
+async def ask(req: AskRequest) -> AskResponse:
     try:
         async with asyncio.timeout(FIRST_TOKEN_TIMEOUT):
             answer = await complete(req.question)
     except TimeoutError:
         raise HTTPException(status_code=504, detail="LLM timeout")
-    return {"answer": answer}
+    return AskResponse(answer=answer)
 
 
 @app.post("/stream")
-async def stream(req: AskRequest):
+async def stream(req: AskRequest, request: Request):
     agen = stream_complete(req.question)
 
     try:
@@ -58,6 +45,8 @@ async def stream(req: AskRequest):
             yield f"data: {json.dumps({'token': first}, ensure_ascii=False)}\n\n"
 
             async for chunk in agen:
+                if await request.is_disconnected():
+                    break
                 yield f"data: {json.dumps({'token': chunk}, ensure_ascii=False)}\n\n"
 
         finally:

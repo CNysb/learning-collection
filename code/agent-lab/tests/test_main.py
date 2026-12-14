@@ -115,3 +115,14 @@ def test_ask_timeout(monkeypatch):
     client = TestClient(app)
     r = client.post("/ask", json={"question": "hi"})
     assert r.status_code == 504
+
+
+def test_ask_response_model(monkeypatch):
+    async def fake(q):
+        return "ok"
+
+    monkeypatch.setattr("agent_lab.main.complete", fake)
+    client = TestClient(app)
+    r = client.post("/ask", json={"question": "hi"})
+    assert r.status_code == 200
+    assert r.json() == {"answer": "ok"}

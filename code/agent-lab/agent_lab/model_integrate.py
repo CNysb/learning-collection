@@ -1,5 +1,5 @@
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 
 import httpx
 
@@ -22,17 +22,20 @@ async def complete(question: str) -> str:
         return r.json()["message"]["content"]
 
 
-async def stream_complete(question: str) -> AsyncIterator[str]:
-    async with httpx.AsyncClient(timeout=None) as client, client.stream(
-        "POST",
-        OLLAMA_URL,
-        json={
-            "model": MODEL,
-            "messages": [{"role": "user", "content": question}],
-            "stream": True,
-            "think": False,
-        },
-    ) as r:
+async def stream_complete(question: str) -> AsyncGenerator[str]:
+    async with (
+        httpx.AsyncClient(timeout=None) as client,
+        client.stream(
+            "POST",
+            OLLAMA_URL,
+            json={
+                "model": MODEL,
+                "messages": [{"role": "user", "content": question}],
+                "stream": True,
+                "think": False,
+            },
+        ) as r,
+    ):
         r.raise_for_status()
         async for line in r.aiter_lines():
             if not line:
