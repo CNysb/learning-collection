@@ -1,4 +1,3 @@
-import asyncio
 import json
 
 from fastapi import FastAPI
@@ -32,12 +31,6 @@ def health():
 @app.post("/ask")
 async def ask(req: AskRequest) -> dict:
     return {"answer": await complete(req.question)}
-
-
-async def token_stream():
-    for token in ["This", " is", " a", " streamed", " response."]:
-        yield f"data:{token}\n\n"
-        await asyncio.sleep(0.2)
 
 
 @app.post("/stream")
