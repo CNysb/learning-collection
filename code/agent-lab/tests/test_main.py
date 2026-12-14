@@ -126,3 +126,30 @@ def test_ask_response_model(monkeypatch):
     r = client.post("/ask", json={"question": "hi"})
     assert r.status_code == 200
     assert r.json() == {"answer": "ok"}
+
+
+def test_stream_heartbeat(monkeypatch):
+    monkeypatch.setattr("agent_lab.main.HEARTBEAT_INTERVAL", 0.05)
+
+    async def slow(q):
+        yield "a"
+        await asyncio.sleep(0.15)
+        yield "b"
+
+    monkeypatch.setattr("agent_lab.main.stream_complete", slow)
+
+    client = TestClient(app)
+
+    with client.stream("POST", "/stream", json={"question": "hi"}) as r:
+        body = "".join(r.iter_text())
+
+    assert ": ping" in body
+
+    tokens = [
+        json.loads(line[6:])["token"]
+        for line in body.splitlines()
+        if line.startswith("data: ")
+    ]
+
+    assert tokens[0] == "a"
+    assert "b" in tokens

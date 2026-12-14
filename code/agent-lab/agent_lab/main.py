@@ -9,6 +9,7 @@ from agent_lab.models.request_model import AskRequest
 from agent_lab.models.response_model import AskResponse
 
 FIRST_TOKEN_TIMEOUT = 10.0
+HEARTBEAT_INTERVAL = 15.0
 
 app = FastAPI()
 
@@ -41,15 +42,38 @@ async def stream(req: AskRequest, request: Request):
         raise HTTPException(status_code=502, detail="LLM returned empty stream")
 
     async def body():
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+        async def producer():
+            try:
+                async for chunk in agen:
+                    await queue.put(chunk)
+            finally:
+                await queue.put(None)
+
+        task = asyncio.create_task(producer())
+
         try:
             yield f"data: {json.dumps({'token': first}, ensure_ascii=False)}\n\n"
 
-            async for chunk in agen:
+            while True:
                 if await request.is_disconnected():
+                    break
+
+                try:
+                    chunk = await asyncio.wait_for(
+                        queue.get(), timeout=HEARTBEAT_INTERVAL
+                    )
+                except TimeoutError:
+                    yield ": ping\n\n"
+                    continue
+                if chunk is None:
                     break
                 yield f"data: {json.dumps({'token': chunk}, ensure_ascii=False)}\n\n"
 
         finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
             await agen.aclose()
 
     return StreamingResponse(
