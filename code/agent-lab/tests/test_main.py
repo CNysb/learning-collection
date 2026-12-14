@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 from fastapi.testclient import TestClient
@@ -87,3 +88,30 @@ def test_stream_with_model(monkeypatch):
         if line.startswith("data: ")
     ]
     assert "".join(tokens) == "hi"
+
+
+def test_stream_first_token_timeout(monkeypatch):
+    monkeypatch.setattr("agent_lab.main.FIRST_TOKEN_TIMEOUT", 0.05)
+
+    async def slow(question):
+        await asyncio.sleep(1)
+        yield "late"
+
+    monkeypatch.setattr("agent_lab.main.stream_complete", slow)
+
+    client = TestClient(app)
+    r = client.post("/stream", json={"question": "hi"})
+    assert r.status_code == 504
+
+
+def test_ask_timeout(monkeypatch):
+    monkeypatch.setattr("agent_lab.main.FIRST_TOKEN_TIMEOUT", 0.05)
+
+    async def slow(q):
+        await asyncio.sleep(1)
+        return "late"
+
+    monkeypatch.setattr("agent_lab.main.complete", slow)
+    client = TestClient(app)
+    r = client.post("/ask", json={"question": "hi"})
+    assert r.status_code == 504

@@ -115,7 +115,7 @@
 | W5 | Protocol | 定义 `LLMClient`，写 `FakeLLM` | 测试用 `FakeLLM`，不 mock HTTP |
 
 - [x] W2 pydantic：`/ask` 请求/响应模型 + `min_length` + 空白校验
-- [ ] W3 async：`asyncio.wait_for` 首 token 超时（504 在流开始前返回）
+- [x] W3 async：`asyncio.wait_for` 首 token 超时（504 在流开始前返回）
 - [ ] W4 async：心跳 + `request.is_disconnected()` + `finally: aclose()`
 - [ ] W5 Protocol：`LLMClient` 协议 + `FakeLLM` 测试替身
 
@@ -350,7 +350,7 @@
 | 2026-12-10 | P0 | /ask + /stream SSE 雏形；修掉 data 尾随空格（实测拼接为 "This is a streamed response."）；curl -N 实测 0 / 0.19 / 0.40 / 0.60 / 0.80s 逐帧到达；ruff 修了 import 排序；补 2 条 422 测试，5 passed | 收获：SSE 帧格式、chunked 传输、async 生成器不占线程；测试要断言最终结果而不是中间形态 | 接 Ollama 真流式 |
 | 2026-12-11 | P0 | 用 socket 手写 HTTP server（curl 200 / Content-Length 13）；分片请求实测收到 2 个 200，定位到 send 在 recv 循环内；sample 显示空闲时 861/861 在 `__accept`，第二个连接会被阻塞 | 收获：HTTP 报文与边界、阻塞 accept vs 事件循环；补学了 HTTP/1.1→2→3 演进、TLS、RTT；send 位置已修，分片请求复测 1 个响应；待办：改 `__init__` 入口 | pydantic W2 Day1 |
 | 2026-12-13 | 复盘 | 周末访友，未完成项顺延到 W2：pydantic、OS 实验 1–2 笔记、超时测试、12-12 日志 | 决策：整体顺延一周，不压缩；本周完成网络线（socket server + selector echo） | 周一 pydantic Day1 |
-| 2026-12-14 | P0 | pydantic Day1–2：`Field` + `field_validator`（空白 422、strip）；`/ask` 接 Ollama（`think:false`，0.33s）；`/stream` 接真流式（NDJSON→SSE + JSON 编码），首 token 0.17s、63 帧约 3.6s；9 passed，ruff 干净 | 收获：`from ... import` 绑定，patch 要打在使用处；Ollama 原生端点支持 `think:false`、OpenAI 兼容端点忽略；SSE 的 data 必须单行，换行要 JSON 转义 | 明天 Day3：首 token 超时 + 断连清理 + `response_model` |
+| 2026-12-14 | P0 | pydantic Day1–2：`Field` + `field_validator`（空白 422、strip）；`/ask` 接 Ollama（`think:false`，0.33s）；`/stream` 接真流式（NDJSON→SSE + JSON 编码），首 token 0.17s、63 帧约 3.6s；首 token 超时 10s → 504（在返回流之前），`/ask` 超时；11 passed，ruff 干净 | 收获：`from ... import` 绑定，patch 要打在使用处；Ollama 原生端点支持 `think:false`、OpenAI 兼容端点忽略；SSE 的 data 必须单行，换行要 JSON 转义；`StreamingResponse` 一开始发 header 状态码就固定，超时要先 `__anext__` + `aclose` | 明天：断连清理 + `response_model` |
 
 ### 每周复盘（复制到日志上方）
 
