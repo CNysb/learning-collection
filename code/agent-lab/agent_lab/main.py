@@ -2,13 +2,17 @@ import asyncio
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from agent_lab.model_integrate import complete
 
 app = FastAPI()
 
 
 class AskRequest(BaseModel):
-    question: str
+    question: str = Field(
+        min_length=1, max_length=200, description="The question to ask the model."
+    )
 
 
 @app.get("/health")
@@ -17,8 +21,8 @@ def health():
 
 
 @app.post("/ask")
-async def ask(req: AskRequest):
-    return {"answer": f"You asked: {req.question}"}
+async def ask(req: AskRequest) -> dict:
+    return {"answer": await complete(req.question)}
 
 
 async def token_stream():
