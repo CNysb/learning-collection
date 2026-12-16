@@ -3,6 +3,7 @@ import json
 
 from fastapi.testclient import TestClient
 
+from agent_lab.config import settings
 from agent_lab.main import app
 
 
@@ -91,7 +92,7 @@ def test_stream_with_model(monkeypatch):
 
 
 def test_stream_first_token_timeout(monkeypatch):
-    monkeypatch.setattr("agent_lab.main.FIRST_TOKEN_TIMEOUT", 0.05)
+    monkeypatch.setattr(settings, "first_token_timeout", 0.05)
 
     async def slow(question):
         await asyncio.sleep(1)
@@ -105,7 +106,7 @@ def test_stream_first_token_timeout(monkeypatch):
 
 
 def test_ask_timeout(monkeypatch):
-    monkeypatch.setattr("agent_lab.main.FIRST_TOKEN_TIMEOUT", 0.05)
+    monkeypatch.setattr(settings, "first_token_timeout", 0.05)
 
     async def slow(q):
         await asyncio.sleep(1)
@@ -129,7 +130,7 @@ def test_ask_response_model(monkeypatch):
 
 
 def test_stream_heartbeat(monkeypatch):
-    monkeypatch.setattr("agent_lab.main.HEARTBEAT_INTERVAL", 0.05)
+    monkeypatch.setattr(settings, "heartbeat_interval", 0.05)
 
     async def slow(q):
         yield "a"

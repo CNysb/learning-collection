@@ -3,16 +3,15 @@ from collections.abc import AsyncGenerator
 
 import httpx
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
-MODEL = "qwen3.5:9b"
+from agent_lab.config import settings
 
 
 async def complete(question: str) -> str:
     async with httpx.AsyncClient(timeout=60) as client:
         r = await client.post(
-            OLLAMA_URL,
+            settings.ollama_url,
             json={
-                "model": MODEL,
+                "model": settings.model,
                 "messages": [{"role": "user", "content": question}],
                 "stream": False,
                 "think": False,
@@ -27,9 +26,9 @@ async def stream_complete(question: str) -> AsyncGenerator[str]:
         httpx.AsyncClient(timeout=None) as client,
         client.stream(
             "POST",
-            OLLAMA_URL,
+            settings.ollama_url,
             json={
-                "model": MODEL,
+                "model": settings.model,
                 "messages": [{"role": "user", "content": question}],
                 "stream": True,
                 "think": False,

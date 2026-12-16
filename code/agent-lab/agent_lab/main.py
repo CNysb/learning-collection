@@ -4,12 +4,10 @@ import json
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from agent_lab.config import settings
 from agent_lab.model_integrate import complete, stream_complete
 from agent_lab.models.request_model import AskRequest
 from agent_lab.models.response_model import AskResponse
-
-FIRST_TOKEN_TIMEOUT = 10.0
-HEARTBEAT_INTERVAL = 15.0
 
 app = FastAPI()
 
@@ -22,7 +20,7 @@ def health():
 @app.post("/ask", response_model=AskResponse)
 async def ask(req: AskRequest) -> AskResponse:
     try:
-        async with asyncio.timeout(FIRST_TOKEN_TIMEOUT):
+        async with asyncio.timeout(settings.first_token_timeout):
             answer = await complete(req.question)
     except TimeoutError:
         raise HTTPException(status_code=504, detail="LLM timeout")
@@ -34,7 +32,7 @@ async def stream(req: AskRequest, request: Request):
     agen = stream_complete(req.question)
 
     try:
-        first = await asyncio.wait_for(agen.__anext__(), timeout=FIRST_TOKEN_TIMEOUT)
+        first = await asyncio.wait_for(agen.__anext__(), timeout=settings.first_token_timeout)
     except TimeoutError:
         await agen.aclose()
         raise HTTPException(status_code=504, detail="LLM first token timeout")
@@ -62,7 +60,7 @@ async def stream(req: AskRequest, request: Request):
 
                 try:
                     chunk = await asyncio.wait_for(
-                        queue.get(), timeout=HEARTBEAT_INTERVAL
+                        queue.get(), timeout=settings.heartbeat_interval
                     )
                 except TimeoutError:
                     yield ": ping\n\n"

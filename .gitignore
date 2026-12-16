@@ -12,3 +12,6 @@ __pycache__/
 # local runtime state
 handoff/.contextguard-state.json
 handoff/context-alert.log
+
+# local env
+.env

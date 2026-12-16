@@ -8,7 +8,12 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.166.0", "httpx>=0.29.0", "uvicorn>=0.56.0"]
+dependencies = [
+    "fastapi>=0.166.0",
+    "httpx>=0.29.0",
+    "pydantic-settings>=2.16.4",
+    "uvicorn>=0.56.0",
+]
 
 [tool.uv.build-backend]
 # 包目录 agent_lab/ 在项目根目录，而不是默认的 src/
