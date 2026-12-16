@@ -117,7 +117,7 @@
 - [x] W2 pydantic：`/ask` 请求/响应模型 + `min_length` + 空白校验
 - [x] W3 async：`asyncio.wait_for` 首 token 超时（504 在流开始前返回）
 - [x] W4 async：心跳 + `request.is_disconnected()` + `finally: aclose()`
-- [ ] W5 Protocol：`LLMClient` 协议 + `FakeLLM` 测试替身
+- [x] W5 Protocol：`LLMClient` 协议 + `FakeLLM` 测试替身
 
 ### P1 内核（W3–5）
 
@@ -352,7 +352,7 @@
 | 2026-12-13 | 复盘 | 周末访友，未完成项顺延到 W2：pydantic、OS 实验 1–2 笔记、超时测试、12-12 日志 | 决策：整体顺延一周，不压缩；本周完成网络线（socket server + selector echo） | 周一 pydantic Day1 |
 | 2026-12-14 | P0 | pydantic Day1–2：`Field` + `field_validator`（空白 422、strip）；`/ask` 接 Ollama（`think:false`，0.33s）；`/stream` 接真流式（NDJSON→SSE + JSON 编码），首 token 0.17s、63 帧约 3.6s；首 token 超时 10s → 504（在返回流之前），`/ask` 超时；`response_model` + models 拆分；断连清理（`is_disconnected` + `finally: aclose`）；心跳（生产者任务 + 队列，超时 yield ping）；13 passed，ruff 干净 | 收获：`from ... import` 绑定，patch 要打在使用处；Ollama 原生端点支持 `think:false`、OpenAI 兼容端点忽略；SSE 的 data 必须单行，换行要 JSON 转义；`StreamingResponse` 一开始发 header 状态码就固定，超时要先 `__anext__` + `aclose`；`aclose` 是 `AsyncGenerator` 的能力，不是 `AsyncIterator`；心跳不能用 `wait_for(__anext__)`，会取消生成器 | 明天：pydantic Day4 `pydantic-settings` |
 | 2026-12-15 | 专题 | asyncio 专题：coroutine/task/future 模型；四组实验（await vs time.sleep、取消/异常/TaskGroup、Event/Lock/Semaphore/Queue、async generator 生命周期）；笔记写到 `notes/2026-12-15-asyncio.md` | 收获：`wait_for` 超时=取消；`gather` 失败不连坐、`TaskGroup` 连坐；`Queue.put` 等的是空位不是 IO；取消 `__anext__` 会关闭生成器 | 明天：pydantic Day4 settings + 502 映射 |
-| 2026-12-16 | P0 | pydantic Day4：`pydantic-settings`（`.env`、`env_prefix`），代码改为运行时读 settings；502：httpx → `LLMUpstreamError` → exception handler；OS 实验 1–2 结论写入 `notes/2026-12-16-os-experiments.md` | 收获：import 时取值会冻结配置，应每次读 settings；流已开始就无法改 502（要发 SSE error 事件）；线程共享 fd 表、fork 共享 open file description | 明天：pydantic Day5 测试 + W5 Protocol/FakeLLM |
+| 2026-12-16 | P0 | pydantic Day4：`pydantic-settings`（`.env`、`env_prefix`），代码改为运行时读 settings；502：httpx → `LLMUpstreamError` → exception handler；OS 实验 1–2 结论写入 `notes/2026-12-16-os-experiments.md`；Day5 模型测试 8 条；W5 Protocol：`LLMClient` + `OllamaClient` + `FakeLLM` + `Depends` 注入（`Annotated`），测试不再 monkeypatch 模块函数；23 passed | 收获：import 时取值会冻结配置，应每次读 settings；流已开始就无法改 502（要发 SSE error 事件）；线程共享 fd 表、fork 共享 open file description；`Depends` 放 `Annotated` 里，不要和默认值同时写；协议里的 `stream_complete` 是普通 def 返回 `AsyncGenerator` | 明天：OS 实验 3–4 / 开始 P1 |
 
 ### 每周复盘（复制到日志上方）
 

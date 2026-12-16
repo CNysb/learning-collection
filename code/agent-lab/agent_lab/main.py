@@ -1,16 +1,23 @@
 import asyncio
 import json
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from agent_lab.config import settings
-from agent_lab.model_integrate import complete, stream_complete
+from agent_lab.llm import LLMClient, OllamaClient
 from agent_lab.models.custom_exception import LLMUpstreamError
 from agent_lab.models.request_model import AskRequest
 from agent_lab.models.response_model import AskResponse
 
 app = FastAPI()
+
+_llm = OllamaClient()
+
+
+def get_llm() -> LLMClient:
+    return _llm
 
 
 @app.exception_handler(LLMUpstreamError)
@@ -24,18 +31,22 @@ def health():
 
 
 @app.post("/ask", response_model=AskResponse)
-async def ask(req: AskRequest) -> AskResponse:
+async def ask(
+    req: AskRequest, llm: Annotated[LLMClient, Depends(get_llm)]
+) -> AskResponse:
     try:
         async with asyncio.timeout(settings.first_token_timeout):
-            answer = await complete(req.question)
+            answer = await llm.complete(req.question)
     except TimeoutError:
         raise HTTPException(status_code=504, detail="LLM timeout")
     return AskResponse(answer=answer)
 
 
 @app.post("/stream")
-async def stream(req: AskRequest, request: Request):
-    agen = stream_complete(req.question)
+async def stream(
+    req: AskRequest, request: Request, llm: Annotated[LLMClient, Depends(get_llm)]
+):
+    agen = llm.stream_complete(req.question)
 
     try:
         first = await asyncio.wait_for(

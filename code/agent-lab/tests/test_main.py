@@ -40,44 +40,32 @@ def test_ask_rejects_too_long():
     assert r.status_code == 422
 
 
-def test_ask_with_model(monkeypatch):
-    async def fake(question):
-        return f"fake: {question}"
-
-    monkeypatch.setattr("agent_lab.main.complete", fake)
+def test_ask_with_model(fake_llm):
+    fake_llm.answer = "fake: hi"
     client = TestClient(app)
     r = client.post("/ask", json={"question": "hi"})
     assert r.status_code == 200
     assert r.json() == {"answer": "fake: hi"}
 
 
-def test_ask_rejects_blank(monkeypatch):
-    async def fake(question):
-        return f"fake: {question}"
-
-    monkeypatch.setattr("agent_lab.main.complete", fake)
+def test_ask_rejects_blank(fake_llm):
+    fake_llm.answer = "fake: hi"
     client = TestClient(app)
     r = client.post("/ask", json={"question": "   "})
     assert r.status_code == 422
 
 
-def test_ask_strips_whitespace(monkeypatch):
-    async def fake(question):
-        return f"fake: {question}"
+def test_ask_strips_whitespace(fake_llm):
+    fake_llm.answer = "fake: hi"
 
-    monkeypatch.setattr("agent_lab.main.complete", fake)
     client = TestClient(app)
     r = client.post("/ask", json={"question": "   hi   "})
     assert r.status_code == 200
     assert r.json() == {"answer": "fake: hi"}
 
 
-def test_stream_with_model(monkeypatch):
-    async def fake(question):
-        yield "h"
-        yield "i"
-
-    monkeypatch.setattr("agent_lab.main.stream_complete", fake)
+def test_stream_with_model(fake_llm):
+    fake_llm.chunks = ["h", "i"]
     client = TestClient(app)
 
     with client.stream("POST", "/stream", json={"question": "hello"}) as r:
@@ -92,45 +80,42 @@ def test_stream_with_model(monkeypatch):
     assert "".join(tokens) == "hi"
 
 
-def test_stream_first_token_timeout(monkeypatch):
+def test_stream_first_token_timeout(monkeypatch, fake_llm):
     monkeypatch.setattr(settings, "first_token_timeout", 0.05)
 
     async def slow(question):
         await asyncio.sleep(1)
         yield "late"
 
-    monkeypatch.setattr("agent_lab.main.stream_complete", slow)
+    monkeypatch.setattr(fake_llm, "stream_complete", slow)
 
     client = TestClient(app)
     r = client.post("/stream", json={"question": "hi"})
     assert r.status_code == 504
 
 
-def test_ask_timeout(monkeypatch):
+def test_ask_timeout(monkeypatch, fake_llm):
     monkeypatch.setattr(settings, "first_token_timeout", 0.05)
 
     async def slow(q):
         await asyncio.sleep(1)
         return "late"
 
-    monkeypatch.setattr("agent_lab.main.complete", slow)
+    monkeypatch.setattr(fake_llm, "complete", slow)
     client = TestClient(app)
     r = client.post("/ask", json={"question": "hi"})
     assert r.status_code == 504
 
 
-def test_ask_response_model(monkeypatch):
-    async def fake(q):
-        return "ok"
-
-    monkeypatch.setattr("agent_lab.main.complete", fake)
+def test_ask_response_model(fake_llm):
+    fake_llm.answer = "ok"
     client = TestClient(app)
     r = client.post("/ask", json={"question": "hi"})
     assert r.status_code == 200
     assert r.json() == {"answer": "ok"}
 
 
-def test_stream_heartbeat(monkeypatch):
+def test_stream_heartbeat(monkeypatch, fake_llm):
     monkeypatch.setattr(settings, "heartbeat_interval", 0.05)
 
     async def slow(q):
@@ -138,7 +123,7 @@ def test_stream_heartbeat(monkeypatch):
         await asyncio.sleep(0.15)
         yield "b"
 
-    monkeypatch.setattr("agent_lab.main.stream_complete", slow)
+    monkeypatch.setattr(fake_llm, "stream_complete", slow)
 
     client = TestClient(app)
 
@@ -157,23 +142,23 @@ def test_stream_heartbeat(monkeypatch):
     assert "b" in tokens
 
 
-def test_ask_upstream_error(monkeypatch):
+def test_ask_upstream_error(monkeypatch, fake_llm):
     async def boom(q):
         raise LLMUpstreamError("boom")
 
-    monkeypatch.setattr("agent_lab.main.complete", boom)
+    monkeypatch.setattr(fake_llm, "complete", boom)
     client = TestClient(app)
 
     r = client.post("/ask", json={"question": "hi"})
     assert r.status_code == 502
 
 
-def test_stream_upstream_error(monkeypatch):
+def test_stream_upstream_error(monkeypatch, fake_llm):
     async def boom(q):
         raise LLMUpstreamError("boom")
         yield
 
-    monkeypatch.setattr("agent_lab.main.stream_complete", boom)
+    monkeypatch.setattr(fake_llm, "stream_complete", boom)
 
     client = TestClient(app)
     r = client.post("/stream", json={"question": "hi"})
