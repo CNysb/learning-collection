@@ -2,14 +2,20 @@ import asyncio
 import json
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from agent_lab.config import settings
 from agent_lab.model_integrate import complete, stream_complete
+from agent_lab.models.custom_exception import LLMUpstreamError
 from agent_lab.models.request_model import AskRequest
 from agent_lab.models.response_model import AskResponse
 
 app = FastAPI()
+
+
+@app.exception_handler(LLMUpstreamError)
+async def llm_upstream_handler(request: Request, exc: LLMUpstreamError):
+    return JSONResponse(status_code=502, content={"detail": "LLM upstream error"})
 
 
 @app.get("/health")
@@ -32,7 +38,9 @@ async def stream(req: AskRequest, request: Request):
     agen = stream_complete(req.question)
 
     try:
-        first = await asyncio.wait_for(agen.__anext__(), timeout=settings.first_token_timeout)
+        first = await asyncio.wait_for(
+            agen.__anext__(), timeout=settings.first_token_timeout
+        )
     except TimeoutError:
         await agen.aclose()
         raise HTTPException(status_code=504, detail="LLM first token timeout")

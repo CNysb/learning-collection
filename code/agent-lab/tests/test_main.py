@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from agent_lab.config import settings
 from agent_lab.main import app
+from agent_lab.models.custom_exception import LLMUpstreamError
 
 
 def test_health():
@@ -154,3 +155,26 @@ def test_stream_heartbeat(monkeypatch):
 
     assert tokens[0] == "a"
     assert "b" in tokens
+
+
+def test_ask_upstream_error(monkeypatch):
+    async def boom(q):
+        raise LLMUpstreamError("boom")
+
+    monkeypatch.setattr("agent_lab.main.complete", boom)
+    client = TestClient(app)
+
+    r = client.post("/ask", json={"question": "hi"})
+    assert r.status_code == 502
+
+
+def test_stream_upstream_error(monkeypatch):
+    async def boom(q):
+        raise LLMUpstreamError("boom")
+        yield
+
+    monkeypatch.setattr("agent_lab.main.stream_complete", boom)
+
+    client = TestClient(app)
+    r = client.post("/stream", json={"question": "hi"})
+    assert r.status_code == 502

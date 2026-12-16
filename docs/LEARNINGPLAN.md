@@ -96,8 +96,8 @@
 - [x] 建 `code/agent-lab`，uv + pytest + ruff 跑通
 - [x] 把 `~/Projects/gx_learning` 或 RAG demo 拆成 FastAPI：`/ask`（JSON）+ `/stream`（SSE）
 - [x] `curl -N` 验证逐 token 输出
-- [ ] 3 个 pytest：正常问答、超时、非法输入
-- [ ] OS：完成「4.5」实验 1（进程 / 线程）和实验 2（文件描述符），各写 3 行结论
+- [x] 3 个 pytest：正常问答、超时、非法输入
+- [x] OS：完成「4.5」实验 1（进程 / 线程）和实验 2（文件描述符），各写 3 行结论
 - [x] 网络：用 socket 手写返回 "hello" 的 HTTP server，curl 访问
 - [x] 修复分片请求重复响应（把 send 移出 recv 循环）
 - [ ] 笔记：《一次 HTTP 请求用到了哪些系统调用》（300 字，实验 3 之后写）
@@ -352,6 +352,7 @@
 | 2026-12-13 | 复盘 | 周末访友，未完成项顺延到 W2：pydantic、OS 实验 1–2 笔记、超时测试、12-12 日志 | 决策：整体顺延一周，不压缩；本周完成网络线（socket server + selector echo） | 周一 pydantic Day1 |
 | 2026-12-14 | P0 | pydantic Day1–2：`Field` + `field_validator`（空白 422、strip）；`/ask` 接 Ollama（`think:false`，0.33s）；`/stream` 接真流式（NDJSON→SSE + JSON 编码），首 token 0.17s、63 帧约 3.6s；首 token 超时 10s → 504（在返回流之前），`/ask` 超时；`response_model` + models 拆分；断连清理（`is_disconnected` + `finally: aclose`）；心跳（生产者任务 + 队列，超时 yield ping）；13 passed，ruff 干净 | 收获：`from ... import` 绑定，patch 要打在使用处；Ollama 原生端点支持 `think:false`、OpenAI 兼容端点忽略；SSE 的 data 必须单行，换行要 JSON 转义；`StreamingResponse` 一开始发 header 状态码就固定，超时要先 `__anext__` + `aclose`；`aclose` 是 `AsyncGenerator` 的能力，不是 `AsyncIterator`；心跳不能用 `wait_for(__anext__)`，会取消生成器 | 明天：pydantic Day4 `pydantic-settings` |
 | 2026-12-15 | 专题 | asyncio 专题：coroutine/task/future 模型；四组实验（await vs time.sleep、取消/异常/TaskGroup、Event/Lock/Semaphore/Queue、async generator 生命周期）；笔记写到 `notes/2026-12-15-asyncio.md` | 收获：`wait_for` 超时=取消；`gather` 失败不连坐、`TaskGroup` 连坐；`Queue.put` 等的是空位不是 IO；取消 `__anext__` 会关闭生成器 | 明天：pydantic Day4 settings + 502 映射 |
+| 2026-12-16 | P0 | pydantic Day4：`pydantic-settings`（`.env`、`env_prefix`），代码改为运行时读 settings；502：httpx → `LLMUpstreamError` → exception handler；OS 实验 1–2 结论写入 `notes/2026-12-16-os-experiments.md` | 收获：import 时取值会冻结配置，应每次读 settings；流已开始就无法改 502（要发 SSE error 事件）；线程共享 fd 表、fork 共享 open file description | 明天：pydantic Day5 测试 + W5 Protocol/FakeLLM |
 
 ### 每周复盘（复制到日志上方）
 
