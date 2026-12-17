@@ -125,7 +125,8 @@
 - [ ] Agent loop：LLM → tool_call → 执行 → 回填 → 直到 final 或步数上限
 - [ ] 流式输出 + Ctrl-C 可中断 + 预算（token / 时间）
 - [ ] 2 个工具：读文件（白名单）、执行 shell（超时 + 杀进程树）
-- [ ] OS：实验 3（Docker + strace）、实验 4（vmmap / RSS）；`kill -TERM` 后确认进程树清理干净
+- [x] OS：实验 3（Docker + strace）、实验 4（vmmap / RSS），结论见 `notes/2026-12-17-os-experiments-3-4.md`
+- [ ] OS：`kill -TERM` 后确认进程树清理干净
 - [ ] 网络：SSE 断线重连（`Last-Event-ID`）
 - [ ] 对比：同任务用 LangGraph 重写，写《框架替我做了什么》
 
@@ -353,6 +354,7 @@
 | 2026-12-14 | P0 | pydantic Day1–2：`Field` + `field_validator`（空白 422、strip）；`/ask` 接 Ollama（`think:false`，0.33s）；`/stream` 接真流式（NDJSON→SSE + JSON 编码），首 token 0.17s、63 帧约 3.6s；首 token 超时 10s → 504（在返回流之前），`/ask` 超时；`response_model` + models 拆分；断连清理（`is_disconnected` + `finally: aclose`）；心跳（生产者任务 + 队列，超时 yield ping）；13 passed，ruff 干净 | 收获：`from ... import` 绑定，patch 要打在使用处；Ollama 原生端点支持 `think:false`、OpenAI 兼容端点忽略；SSE 的 data 必须单行，换行要 JSON 转义；`StreamingResponse` 一开始发 header 状态码就固定，超时要先 `__anext__` + `aclose`；`aclose` 是 `AsyncGenerator` 的能力，不是 `AsyncIterator`；心跳不能用 `wait_for(__anext__)`，会取消生成器 | 明天：pydantic Day4 `pydantic-settings` |
 | 2026-12-15 | 专题 | asyncio 专题：coroutine/task/future 模型；四组实验（await vs time.sleep、取消/异常/TaskGroup、Event/Lock/Semaphore/Queue、async generator 生命周期）；笔记写到 `notes/2026-12-15-asyncio.md` | 收获：`wait_for` 超时=取消；`gather` 失败不连坐、`TaskGroup` 连坐；`Queue.put` 等的是空位不是 IO；取消 `__anext__` 会关闭生成器 | 明天：pydantic Day4 settings + 502 映射 |
 | 2026-12-16 | P0 | pydantic Day4：`pydantic-settings`（`.env`、`env_prefix`），代码改为运行时读 settings；502：httpx → `LLMUpstreamError` → exception handler；OS 实验 1–2 结论写入 `notes/2026-12-16-os-experiments.md`；Day5 模型测试 8 条；W5 Protocol：`LLMClient` + `OllamaClient` + `FakeLLM` + `Depends` 注入（`Annotated`），测试不再 monkeypatch 模块函数；23 passed | 收获：import 时取值会冻结配置，应每次读 settings；流已开始就无法改 502（要发 SSE error 事件）；线程共享 fd 表、fork 共享 open file description；`Depends` 放 `Annotated` 里，不要和默认值同时写；协议里的 `stream_complete` 是普通 def 返回 `AsyncGenerator` | 明天：OS 实验 3–4 / 开始 P1 |
+| 2026-12-17 | P1 | Docker `syslab` + strace 实验 3：openat→read→close 共 3 个 syscall，fd=3，Python 启动占绝大多数 syscall；vmmap 实验 4：mmap 500MB 使 VSZ +512,576KB、RSS 不变，写 1MB 后 RSS +1.9MB；结论写入 `notes/2026-12-17-os-experiments-3-4.md` | 收获：VSZ 绝对值不可跨进程比较，只看增量；只有被 touch 的页才进 RSS；页大小 16KB；strace `-c` 看总量而非单行 | 明天：`kill -TERM` 进程树 + 开始 P1 mini agent runtime |
 
 ### 每周复盘（复制到日志上方）
 
