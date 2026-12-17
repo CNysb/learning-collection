@@ -1,7 +1,7 @@
-import mmap, time
+import os, signal, subprocess
 
-m = mmap.mmap(-1, 1024 * 1024 * 500)
+p = subprocess.Popen(
+    ["sh", "-c", "sleep 300 & sleep 300 & wait"], start_new_session=True
+)
 
-print("mmap done", flush=True)
-
-time.sleep(20)
+os.killpg(os.getpgid(p.pid), signal.SIGTERM)

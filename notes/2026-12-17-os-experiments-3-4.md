@@ -76,7 +76,31 @@ vmmap 关键列：`VIRTUAL SIZE`（VSZ 分项）、`RESIDENT SIZE`（RSS 分项�
 
 ---
 
+## 实验 5：kill -TERM 与进程树
+
+```bash
+sh -c 'sleep 300 & sleep 300 & wait' &
+PARENT=$!
+pgrep -P $PARENT          # 看子进程
+kill -TERM $PARENT        # 只杀父
+pgrep -fl 'sleep 300'     # 子进程还在
+```
+
+- **SIGTERM 不会传播给子进程**；父进程死了，子进程成为孤儿（被 launchd 接管），继续运行；
+- 清理整棵树要按**进程组**杀：
+
+```bash
+PGID=$(ps -o pgid= -p $PARENT | tr -d ' ')
+kill -TERM -$PGID          # 负号 = 发给整个进程组
+```
+
+- Python 里用 `subprocess.Popen(..., start_new_session=True)` 开新会话/进程组，再 `os.killpg(os.getpgid(p.pid), signal.SIGTERM)`；
+- 不加 `start_new_session` 时，子进程和父 shell 同组，`killpg` 会把 shell 一起杀掉；
+- 这直接决定工具执行器的超时处理：**超时要杀进程组，不然会留下孤儿进程**。
+
+---
+
 ## 还没做
 
-- [ ] `kill -TERM` 后确认进程树清理干净
+- [x] `kill -TERM` 后确认进程树清理干净
 - [ ] 笔记：《一次 HTTP 请求用到了哪些系统调用》
