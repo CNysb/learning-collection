@@ -1,11 +1,5 @@
-from pydantic import BaseModel
-
+from agent_lab.models.tool_args import AddArgs
 from agent_lab.tools.base import Tool
-
-
-class AddArgs(BaseModel):
-    a: int
-    b: int
 
 
 class AddTool(Tool[AddArgs]):

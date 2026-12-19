@@ -1,12 +1,7 @@
 from pathlib import Path
 
-from pydantic import BaseModel
-
+from agent_lab.models.tool_args import ReadFileArgs
 from agent_lab.tools.base import Tool
-
-
-class ReadFileArgs(BaseModel):
-    path: str
 
 
 class ReadFileTool(Tool[ReadFileArgs]):

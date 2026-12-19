@@ -2,13 +2,8 @@ import asyncio
 import os
 import signal
 
-from pydantic import BaseModel
-
+from agent_lab.models.tool_args import ShellArgs
 from agent_lab.tools.base import Tool
-
-
-class ShellArgs(BaseModel):
-    command: str
 
 
 class ShellTool(Tool[ShellArgs]):
