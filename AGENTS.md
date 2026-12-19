@@ -5,7 +5,7 @@
 - **AI 助手创建的提交**，作者统一设为 `LLM-JH <llm-jh@local>`：
 
   ```bash
-  git -c user.name="LLM-JH" -c user.email="llm-jh@local" commit -m "..."
+  GIT_AUTHOR_NAME="LLM-JH" GIT_AUTHOR_EMAIL="llm-jh@local" git commit -m "..."
   ```
 
 - **用户自己创建的提交**保持原有身份（`dravencirelia <2594262717@qq.com>`）。
