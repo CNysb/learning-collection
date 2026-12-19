@@ -74,9 +74,7 @@ async def stream(
         event_id += 1
         if stream_id is not None:
             TOKEN_CACHE.append(stream_id, token, event_id)
-        return generate_stream_message_body_with_frame(
-            event_id=event_id, token=token
-        )
+        return generate_stream_message_body_with_frame(event_id=event_id, token=token)
 
     try:
         first = await asyncio.wait_for(
