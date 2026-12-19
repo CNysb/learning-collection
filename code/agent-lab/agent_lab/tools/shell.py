@@ -1,7 +1,6 @@
 import asyncio
 import os
 import signal
-from sys import stderr
 
 from pydantic import BaseModel
 
