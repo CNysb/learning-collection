@@ -163,3 +163,27 @@ def test_stream_upstream_error(monkeypatch, fake_llm):
     client = TestClient(app)
     r = client.post("/stream", json={"question": "hi"})
     assert r.status_code == 502
+
+
+def test_stream_replay(fake_llm):
+    fake_llm.chunks = ("a", "b", "c", "d")
+    sid = "test-1"
+    client = TestClient(app)
+    with client.stream(
+        "POST", f"/stream?stream_id={sid}", json={"question": "hi"}
+    ) as r:
+        body = "".join(r.iter_text())
+    assert body.count("id: ") == 4
+
+    r = client.post(
+        f"/stream?stream_id={sid}",
+        json={"question": "hi"},
+        headers={"Last-Event-ID": "2"},
+    )
+    tokens = [
+        json.loads(line[6:])["token"]
+        for line in r.text.splitlines()
+        if line.startswith("data: ")
+    ]
+
+    assert tokens == ["c", "d"]
