@@ -1,5 +1,4 @@
 import asyncio
-import json
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -68,12 +67,21 @@ async def stream(
 
     agen = llm.stream_complete(req.question)
     event_id = 0
+
+    def make_event(token: str) -> str:
+        """生成一帧 SSE；有 stream_id 时顺便记入缓存。"""
+        nonlocal event_id
+        event_id += 1
+        if stream_id is not None:
+            TOKEN_CACHE.append(stream_id, token, event_id)
+        return generate_stream_message_body_with_frame(
+            event_id=event_id, token=token
+        )
+
     try:
         first = await asyncio.wait_for(
             agen.__anext__(), timeout=settings.first_token_timeout
         )
-        if stream_id is not None:
-            event_id = TOKEN_CACHE.append(stream_id, first)
     except TimeoutError:
         await agen.aclose()
         raise HTTPException(status_code=504, detail="LLM first token timeout")
@@ -93,12 +101,7 @@ async def stream(
         task = asyncio.create_task(producer())
 
         try:
-            if stream_id is not None:
-                yield generate_stream_message_body_with_frame(
-                    event_id=event_id, token=first
-                )
-            else:
-                yield f"data: {json.dumps({'token': first}, ensure_ascii=False)}\n\n"
+            yield make_event(first)
 
             while True:
                 if await request.is_disconnected():
@@ -113,13 +116,7 @@ async def stream(
                     continue
                 if chunk is None:
                     break
-                if stream_id is not None:
-                    next_event_id = TOKEN_CACHE.append(stream_id, chunk)
-                    yield generate_stream_message_body_with_frame(
-                        event_id=next_event_id, token=chunk
-                    )
-                else:
-                    yield f"data: {json.dumps({'token': chunk}, ensure_ascii=False)}\n\n"
+                yield make_event(chunk)
 
         finally:
             task.cancel()
