@@ -60,3 +60,18 @@ class OllamaClient:
 
         except httpx.HTTPError as e:
             raise LLMUpstreamError(str(e)) from e
+
+    async def chat_with_tools(self, messages: list[dict], tools: list[dict]) -> dict:
+        async with httpx.AsyncClient(timeout=60) as client:
+            r = await client.post(
+                settings.ollama_url,
+                json={
+                    "model": settings.model,
+                    "messages": messages,
+                    "tools": tools,
+                    "stream": False,
+                    "think": False,
+                },
+            )
+            r.raise_for_status()
+            return r.json()["message"]
